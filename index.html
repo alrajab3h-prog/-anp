@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>مستكشف المستقبل | Future Explorer</title>
+  <meta name="description" content="منصة تعليمية تفاعلية للأطفال - تعلم الأمان الرقمي والبيئة والذكاء العاطفي بطريقة ممتعة" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" />
+
+  <!-- React + Babel from CDN -->
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      direction: rtl;
+      background: #060a2e;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+    @keyframes float    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes floatSlow{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+    @keyframes pop      { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+    @keyframes bounceIn { 0%{transform:scale(0)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes twinkle  { 0%,100%{opacity:.2;transform:scale(1)} 50%{opacity:.9;transform:scale(1.4)} }
+    @keyframes slideDown{ from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulse    { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+    @keyframes shake    { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    @keyframes spin     { to{transform:rotate(360deg)} }
+    @keyframes drop     { 0%{top:5%;opacity:1} 100%{top:85%;opacity:0} }
+    @keyframes shimmer  { 0%,100%{opacity:.4} 50%{opacity:1} }
+    @keyframes glow     { 0%,100%{box-shadow:0 0 10px currentColor} 50%{box-shadow:0 0 24px currentColor} }
+    @keyframes slideRight{ from{transform:translateX(40px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+    .drag-over { transform: scale(1.04); }
+    .island-card:hover { transform: scale(1.1) translateY(-8px) !important; }
+    .module-btn:hover { transform: scale(1.04) translateY(-3px) !important; }
+    .level-btn:hover { transform: translateX(-5px) !important; }
+    .color-dot:hover { transform: scale(1.3) !important; }
+    .nav-btn:hover { background: rgba(79,158,255,0.15) !important; }
+
+    /* Touch optimizations */
+    button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    input { -webkit-appearance: none; }
+
+    /* Responsive */
+    @media (max-width: 400px) {
+      .grid-2 { grid-template-columns: 1fr !important; }
+      .game-area { padding: 12px !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    /* ═══════════════════════════════════════════════════════════
+       DATA
+    ═══════════════════════════════════════════════════════════ */
+    const MODULES = [
+      {
+        id: "digital", title: "جزيرة الحارس الذكي", emoji: "🛡️",
+        color: "#4F9EFF", bg: "linear-gradient(160deg,#0a1a50,#1a3a9a)",
+        desc: "تعلّم كيف تحمي نفسك في عالم الإنترنت",
+        levels: [
+          { id: "password", task: "سر المفتاح القوي", emoji: "🔑", desc: "اصنع كلمة مرور تحمي برجك!" },
+          { id: "phishing", task: "فخ الروابط اللامعة", emoji: "🎣", desc: "اكشف الروابط الخطيرة!" },
+        ]
+      },
+      {
+        id: "environment", title: "واحة الطبيعة", emoji: "🌿",
+        color: "#5BC84A", bg: "linear-gradient(160deg,#0a2e12,#1a6a30)",
+        desc: "احمِ الكوكب وتعلّم الاستدامة",
+        levels: [
+          { id: "recycling", task: "كيمياء التدوير", emoji: "♻️", desc: "صنّف النفايات في أماكنها!" },
+          { id: "water",    task: "مهمة قطرة الماء", emoji: "💧", desc: "أغلق الصنبور وأنقذ الماء!" },
+        ]
+      },
+      {
+        id: "emotions", title: "كهف الهدوء", emoji: "🧘",
+        color: "#C084FC", bg: "linear-gradient(160deg,#1a0a40,#3a1a7a)",
+        desc: "اكتشف مشاعرك وتعلّم التنفس",
+        levels: [
+          { id: "radar",     task: "رادار المشاعر",      emoji: "😊", desc: "كيف تشعر اليوم؟" },
+          { id: "breathing", task: "المربع السحري",       emoji: "⬛", desc: "تنفس وهدّئ نفسك!" },
+        ]
+      },
+      {
+        id: "food", title: "مطعم القوة", emoji: "🍎",
+        color: "#FF6B6B", bg: "linear-gradient(160deg,#300a0a,#7a1a1a)",
+        desc: "اختر أكلك الصحي وقوّي جسمك",
+        levels: [
+          { id: "sugar",   task: "السكر الخفي",       emoji: "⚖️", desc: "كم ملعقة سكر في مشروبك؟" },
+          { id: "rainbow", task: "قوس قزح في طبقي",   emoji: "🌈", desc: "لوّن طبقك بالخضروات!" },
+        ]
+      },
+    ];
+
+    const BG_STARS = Array.from({ length: 18 }, (_, i) => ({
+      x: ((i * 19 + 7) % 94) + 3,
+      y: ((i * 27 + 5) % 88) + 3,
+      size: (i % 3) + 1.5,
+      delay: (i * 0.33).toFixed(1),
+      dur: (3 + i % 3),
+    }));
+
+    /* ═══════════════════════════════════════════════════════════
+       SHARED UI
+    ═══════════════════════════════════════════════════════════ */
+    const Stars = ({ n = 0 }) => (
+      <span>{[1,2,3].map(i => <span key={i} style={{ fontSize: 15, opacity: i <= n ? 1 : 0.2 }}>⭐</span>)}</span>
+    );
+
+    const Btn = ({ children, onClick, color = "#4F9EFF", disabled, style = {}, small }) => (
+      <button onClick={onClick} disabled={disabled} style={{
+        background: disabled ? "rgba(255,255,255,0.08)" : `linear-gradient(135deg,${color},${color}bb)`,
+        border: "none", borderRadius: 50,
+        padding: small ? "9px 22px" : "13px 34px",
+        color: "#fff", fontFamily: "'Cairo',sans-serif",
+        fontWeight: 800, fontSize: small ? 14 : 16,
+        cursor: disabled ? "not-allowed" : "pointer",
+        boxShadow: disabled ? "none" : `0 4px 20px ${color}55`,
+        transition: "all 0.18s", opacity: disabled ? 0.5 : 1, ...style
+      }}>{children}</button>
+    );
+
+    const Card = ({ children, style = {} }) => (
+      <div style={{
+        background: "rgba(255,255,255,0.07)", borderRadius: 18, padding: 20,
+        border: "1px solid rgba(255,255,255,0.11)", backdropFilter: "blur(8px)", ...style
+      }}>{children}</div>
+    );
+
+    const FeedbackBanner = ({ correct, msg }) => (
+      <div style={{
+        padding: "12px 16px", borderRadius: 14, textAlign: "center", marginTop: 12,
+        background: correct ? "rgba(68,255,136,0.1)" : "rgba(255,68,68,0.1)",
+        border: `2px solid ${correct ? "#44FF88" : "#FF4444"}`,
+        animation: "pop 0.25s ease",
+      }}>
+        <span style={{ color: correct ? "#44FF88" : "#FF7070", fontWeight: 700, fontSize: 14 }}>{msg}</span>
+      </div>
+    );
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 1 — PASSWORD STRENGTH
+    ═══════════════════════════════════════════════════════════ */
+    function PasswordGame({ color, onComplete }) {
+      const [pwd, setPwd] = useState("");
+      const [submitted, setSubmitted] = useState(false);
+
+      const checks = {
+        len:   { ok: pwd.length >= 8,         label: "8 أحرف على الأقل" },
+        upper: { ok: /[A-Z]/.test(pwd),        label: "حرف كبير (A-Z)" },
+        lower: { ok: /[a-z]/.test(pwd),        label: "حرف صغير (a-z)" },
+        num:   { ok: /[0-9]/.test(pwd),        label: "رقم (0-9)" },
+        sym:   { ok: /[^A-Za-z0-9]/.test(pwd), label: "رمز (!@#$%)" },
+      };
+      const score = Object.values(checks).filter(c => c.ok).length;
+      const palette = ["#FF4444","#FF8800","#FFD700","#88CC00","#44FF88"];
+      const words   = ["ضعيفة جداً","ضعيفة","متوسطة","قوية","ممتازة! 🎉"];
+
+      const submit = () => {
+        if (score < 4) return;
+        setSubmitted(true);
+        setTimeout(() => onComplete(score * 20), 1400);
+      };
+
+      if (submitted) return (
+        <div style={{ textAlign:"center", padding:"32px 0", animation:"bounceIn 0.5s ease" }}>
+          <div style={{ fontSize: 80 }}>🏰</div>
+          <div style={{ color:"#44FF88", fontWeight:900, fontSize:22, marginTop:12 }}>
+            برجك محمي الآن! أحسنت البطل!
+          </div>
+        </div>
+      );
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:18 }}>
+            🏰 كلمة المرور الضعيفة مثل الباب المفتوح! اصنع كلمة مرور تحمي برجك.
+          </p>
+
+          <Card style={{ marginBottom:14 }}>
+            <label style={{ color:"#aac4f0", fontSize:13, display:"block", marginBottom:8 }}>
+              كلمة المرور السرية:
+            </label>
+            <input
+              type="text" value={pwd} onChange={e => setPwd(e.target.value)}
+              placeholder="اكتب هنا..."
+              style={{
+                width:"100%", padding:"12px 14px", borderRadius:12,
+                background:"rgba(0,0,0,0.3)", color:"#fff",
+                border:`2px solid ${score > 3 ? "#44FF88" : score > 1 ? "#FFD700" : "rgba(255,255,255,0.15)"}`,
+                fontFamily:"'Cairo',sans-serif", fontSize:15, outline:"none",
+                direction:"ltr", textAlign:"left", transition:"border 0.3s"
+              }}
+            />
+            {/* Bar */}
+            <div style={{ marginTop:12 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
+                <span style={{ color:"#667", fontSize:12 }}>القوة</span>
+                <span style={{ color: palette[score-1] || "#555", fontWeight:700, fontSize:12 }}>
+                  {words[score-1] || "أدخل كلمة مرور"}
+                </span>
+              </div>
+              <div style={{ height:9, borderRadius:50, background:"rgba(255,255,255,0.08)", overflow:"hidden" }}>
+                <div style={{
+                  height:"100%", borderRadius:50, transition:"width 0.4s ease, background 0.4s",
+                  background: `linear-gradient(90deg, #FF4444, ${palette[score-1] || "#FF4444"})`,
+                  width: `${score * 20}%`
+                }}/>
+              </div>
+            </div>
+          </Card>
+
+          <Card style={{ marginBottom:18 }}>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
+              {Object.entries(checks).map(([k, { ok, label }]) => (
+                <div key={k} style={{
+                  display:"flex", alignItems:"center", gap:8, padding:"8px 12px",
+                  borderRadius:10,
+                  background: ok ? "rgba(68,255,136,0.1)" : "rgba(255,255,255,0.04)",
+                  border:`1px solid ${ok ? "rgba(68,255,136,0.35)" : "rgba(255,255,255,0.08)"}`,
+                  transition:"all 0.3s"
+                }}>
+                  <span style={{ fontSize:15 }}>{ok ? "✅" : "⬜"}</span>
+                  <span style={{ color: ok ? "#44FF88" : "#667", fontSize:11 }}>{label}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <div style={{ textAlign:"center" }}>
+            <Btn onClick={submit} disabled={score < 4} color={color}>احمِ البرج! 🏰</Btn>
+            {score < 4 && <p style={{ color:"#FF9900", fontSize:12, marginTop:7 }}>أضف {4 - score} شروط إضافية</p>}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 2 — PHISHING DETECTION
+    ═══════════════════════════════════════════════════════════ */
+    const MSGS = [
+      { text:"🎉 لقد ربحت آيفون 15! اضغط هنا الآن لاستلام جائزتك!", safe:false, hint:"الجوائز المجانية الوهمية = فخ دائماً! 🎣" },
+      { text:"مرحباً! كيف حالك اليوم؟ - رسالة من أمك", safe:true,  hint:"رسائل الأهل والأصدقاء آمنة 💚" },
+      { text:"⚠️ حسابك سيُحذف! أدخل كلمة مرورك الآن في هذا الرابط!!!", safe:false, hint:"لا أحد يطلب كلمة مرورك عبر رابط! 🚫" },
+      { text:"تذكير: اختبار الرياضيات غداً الساعة 10 صباحاً - المعلم عمر", safe:true,  hint:"تذكيرات المدرسة الرسمية آمنة 📚" },
+      { text:"🏆 أنت الفائز الوحيد! انقر قبل انتهاء العرض خلال 10 ثوانٍ!!!", safe:false, hint:"الإلحاح والضغط = علامة فخ! ⏰" },
+    ];
+
+    function PhishingGame({ color, onComplete }) {
+      const [idx, setIdx]       = useState(0);
+      const [correct, setCorrect] = useState(0);
+      const [fb, setFb]         = useState(null);
+      const [done, setDone]     = useState(false);
+
+      const answer = isSafe => {
+        const msg = MSGS[idx];
+        const ok = isSafe === msg.safe;
+        setFb({ ok, hint: msg.hint });
+        if (ok) setCorrect(c => c + 1);
+        setTimeout(() => {
+          setFb(null);
+          const next = idx + 1;
+          if (next >= MSGS.length) { setDone(true); setTimeout(() => onComplete(ok ? 100 : 60), 1200); }
+          else setIdx(next);
+        }, 1700);
+      };
+
+      if (done) return (
+        <div style={{ textAlign:"center", padding:"32px 0", animation:"bounceIn 0.5s ease" }}>
+          <div style={{ fontSize:72 }}>{correct >= 4 ? "🦸" : "📚"}</div>
+          <div style={{ color:"#FFD166", fontWeight:900, fontSize:22, marginTop:12 }}>
+            {correct >= 4 ? "أنت محقق رقمي بارع!" : "تدرّب أكثر لتصبح حارساً ذكياً!"}
+          </div>
+          <div style={{ color:"#aac4f0", marginTop:6 }}>{correct} / {MSGS.length} صحيحة</div>
+        </div>
+      );
+
+      const msg = MSGS[idx];
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:16 }}>
+            🔍 هل هذه الرسالة آمنة أم فخ؟
+          </p>
+
+          <div style={{ textAlign:"center", marginBottom:16 }}>
+            <div style={{ fontSize:60, animation: fb && !fb.ok ? "shake 0.4s ease" : "float 3s ease infinite" }}>
+              {msg.safe ? "📨" : "🎣"}
+            </div>
+            <div style={{ display:"flex", gap:5, justifyContent:"center", marginTop:8 }}>
+              {MSGS.map((_, i) => (
+                <div key={i} style={{
+                  width:26, height:7, borderRadius:4,
+                  background: i < idx ? "#44FF88" : i === idx ? "#FFD166" : "rgba(255,255,255,0.12)",
+                  transition:"all 0.3s"
+                }}/>
+              ))}
+            </div>
+          </div>
+
+          <Card style={{ marginBottom:14, border:"2px solid rgba(255,255,255,0.14)" }}>
+            <p style={{ color:"#e0eaff", fontSize:15, lineHeight:1.9, textAlign:"center" }}>{msg.text}</p>
+          </Card>
+
+          {fb ? (
+            <FeedbackBanner correct={fb.ok} msg={`${fb.ok ? "✅ صحيح!" : "❌ خطأ!"} ${fb.hint}`} />
+          ) : (
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+              {[
+                { label:"🚫 فخ! تجاهل", safe:false, c:"#FF6B6B" },
+                { label:"✅ آمنة! افتح",  safe:true,  c:"#44FF88" },
+              ].map(btn => (
+                <button key={btn.label} onClick={() => answer(btn.safe)} style={{
+                  padding:"15px 8px", borderRadius:16,
+                  border:`2px solid ${btn.c}55`, background:`${btn.c}12`,
+                  color:btn.c, fontFamily:"'Cairo',sans-serif",
+                  fontWeight:800, fontSize:15, cursor:"pointer",
+                  transition:"all 0.2s"
+                }}>{btn.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 3 — RECYCLING DRAG & DROP
+    ═══════════════════════════════════════════════════════════ */
+    const TRASH = [
+      { id:1, emoji:"📰", name:"جريدة",       bin:"blue"   },
+      { id:2, emoji:"🧴", name:"زجاجة بلاستيك", bin:"yellow" },
+      { id:3, emoji:"🍾", name:"زجاجة زجاج",  bin:"green"  },
+      { id:4, emoji:"📦", name:"كرتون",        bin:"blue"   },
+      { id:5, emoji:"🛍️", name:"كيس بلاستيك", bin:"yellow" },
+      { id:6, emoji:"🥛", name:"علبة حليب",   bin:"blue"   },
+    ];
+    const BINS = [
+      { id:"blue",   label:"الورق",    color:"#4F9EFF", emoji:"📄" },
+      { id:"yellow", label:"البلاستيك", color:"#FFD700", emoji:"🧴" },
+      { id:"green",  label:"الزجاج",   color:"#5BC84A", emoji:"🫙" },
+    ];
+
+    function RecyclingGame({ color, onComplete }) {
+      const [items, setItems]   = useState(TRASH);
+      const [errors, setErrors] = useState(0);
+      const [dragging, setDrag] = useState(null);
+      const [fb, setFb]         = useState(null);
+      const [done, setDone]     = useState(false);
+      const [over, setOver]     = useState(null);
+
+      const drop = binId => {
+        if (!dragging) return;
+        setOver(null);
+        const item = items.find(i => i.id === dragging);
+        if (!item) return;
+        const ok = item.bin === binId;
+        setFb({ ok, name: item.name });
+        if (ok) {
+          const next = items.filter(i => i.id !== dragging);
+          setItems(next);
+          if (next.length === 0) { setDone(true); setTimeout(() => onComplete(Math.max(40, 100 - errors * 15)), 1300); }
+        } else setErrors(e => e + 1);
+        setDrag(null);
+        setTimeout(() => setFb(null), 1100);
+      };
+
+      if (done) return (
+        <div style={{ textAlign:"center", padding:"32px 0", animation:"bounceIn 0.5s ease" }}>
+          <div style={{ fontSize:80 }}>♻️</div>
+          <div style={{ color:"#5BC84A", fontWeight:900, fontSize:22, marginTop:12 }}>أحسنت! كوكبنا يشكرك!</div>
+          <div style={{ color:"#aac4f0", marginTop:6 }}>أخطاء: {errors}</div>
+        </div>
+      );
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:14 }}>
+            اسحب كل غرضة للصندوق الصحيح! ♻️
+          </p>
+
+          <Card style={{ marginBottom:14, minHeight:80 }}>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:10, justifyContent:"center" }}>
+              {items.map(item => (
+                <div
+                  key={item.id}
+                  draggable
+                  onDragStart={() => setDrag(item.id)}
+                  style={{
+                    background: dragging === item.id ? "rgba(255,215,0,0.2)" : "rgba(255,255,255,0.09)",
+                    border:`2px solid ${dragging === item.id ? "#FFD700" : "rgba(255,255,255,0.14)"}`,
+                    borderRadius:12, padding:"9px 14px",
+                    display:"flex", alignItems:"center", gap:7,
+                    cursor:"grab", fontSize:14, color:"#e0eaff",
+                    animation:"pop 0.3s ease",
+                    transform: dragging === item.id ? "scale(1.08) rotate(2deg)" : "scale(1)",
+                    transition:"all 0.15s", userSelect:"none"
+                  }}
+                >
+                  <span style={{ fontSize:22 }}>{item.emoji}</span>{item.name}
+                </div>
+              ))}
+              {items.length === 0 && <div style={{ color:"#44FF88", fontWeight:700, fontSize:17 }}>كل الغرض في أماكنها! 🎉</div>}
+            </div>
+          </Card>
+
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10, marginBottom:12 }}>
+            {BINS.map(bin => (
+              <div
+                key={bin.id}
+                onDragOver={e => { e.preventDefault(); setOver(bin.id); }}
+                onDragLeave={() => setOver(null)}
+                onDrop={() => drop(bin.id)}
+                style={{
+                  borderRadius:16, padding:"14px 6px", textAlign:"center",
+                  background: over === bin.id ? `${bin.color}28` : `${bin.color}10`,
+                  border:`2px ${over === bin.id ? "solid" : "dashed"} ${bin.color}${over === bin.id ? "cc" : "55"}`,
+                  transition:"all 0.2s", minHeight:90,
+                  display:"flex", flexDirection:"column", alignItems:"center",
+                  justifyContent:"center", gap:5
+                }}
+              >
+                <span style={{ fontSize:28 }}>{bin.emoji}</span>
+                <span style={{ color:bin.color, fontSize:11, fontWeight:700 }}>{bin.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {fb && <FeedbackBanner correct={fb.ok} msg={fb.ok ? `✅ ${fb.name} في المكان الصحيح!` : `❌ ليس هنا! جرب صندوقاً آخر`} />}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 4 — WATER SAVING
+    ═══════════════════════════════════════════════════════════ */
+    function WaterGame({ color, onComplete }) {
+      const [turns, setTurns]   = useState(0);
+      const [leaking, setLeak]  = useState(true);
+      const [saved, setSaved]   = useState(0);
+      const [done, setDone]     = useState(false);
+      const TARGET = 5;
+      const ref = useRef(null);
+
+      useEffect(() => {
+        if (!leaking) return;
+        ref.current = setInterval(() => setSaved(s => +(s + 0.4).toFixed(1)), 200);
+        return () => clearInterval(ref.current);
+      }, [leaking]);
+
+      const turn = () => {
+        if (done) return;
+        const n = turns + 1;
+        setTurns(n);
+        if (n >= TARGET) {
+          setLeak(false); clearInterval(ref.current);
+          setDone(true); setTimeout(() => onComplete(100), 1500);
+        }
+      };
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease", textAlign:"center" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, marginBottom:18 }}>
+            الصنبور يقطر! اضغط الترس {TARGET} مرات لإغلاقه! 💧
+          </p>
+
+          <div style={{ position:"relative", display:"inline-block", marginBottom:28, minHeight:100 }}>
+            <div style={{ fontSize:80 }}>{done ? "🔒" : "🚰"}</div>
+            {leaking && (
+              <div style={{ position:"absolute", bottom:-32, left:"50%", transform:"translateX(-50%)" }}>
+                {[0,1,2].map(i => (
+                  <div key={i} style={{
+                    width:8, height:8, borderRadius:"50%",
+                    background:"#4F9EFF", margin:"3px auto",
+                    animation:`drop 1.2s ease infinite`,
+                    animationDelay:`${i * 0.4}s`,
+                    position:"relative"
+                  }}/>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {!done && (
+            <div style={{ marginBottom:20 }}>
+              <button
+                onClick={turn}
+                style={{
+                  width:96, height:96, borderRadius:"50%",
+                  background:"linear-gradient(135deg,#FFB534,#FF8800)",
+                  border:"4px solid rgba(255,255,255,0.3)",
+                  fontSize:42, cursor:"pointer",
+                  boxShadow:"0 6px 24px rgba(255,165,0,0.45)",
+                  animation: leaking ? "spin 4s linear infinite" : "none"
+                }}
+              >⚙️</button>
+              <p style={{ color:"#FFB534", fontSize:13, marginTop:10 }}>
+                دوّر الترس! ({turns}/{TARGET})
+              </p>
+              <div style={{
+                width:150, height:9, borderRadius:50,
+                background:"rgba(255,255,255,0.09)", margin:"8px auto 0", overflow:"hidden"
+              }}>
+                <div style={{
+                  height:"100%", borderRadius:50, background:"#4F9EFF",
+                  width:`${(turns / TARGET) * 100}%`, transition:"width 0.35s"
+                }}/>
+              </div>
+            </div>
+          )}
+
+          <Card>
+            <div style={{ fontSize:13, color:"#aac4f0", marginBottom:5 }}>
+              💧 الماء {done ? "الذي أنقذته" : "الضائع حتى الآن"}
+            </div>
+            <div style={{
+              fontSize:38, fontWeight:900,
+              color: done ? "#44FF88" : "#FF6B6B",
+              animation: leaking ? "pulse 0.6s ease infinite" : "none"
+            }}>{saved} لتر</div>
+            {done && <div style={{ color:"#44FF88", marginTop:8, fontWeight:700 }}>🌍 كوكبنا يشكرك!</div>}
+          </Card>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 5 — EMOTION RADAR
+    ═══════════════════════════════════════════════════════════ */
+    const EMOTIONS = [
+      { emoji:"😄", label:"سعيد",    color:"#FFD700", advice:"رائع! شارك فرحك مع أصدقائك وأهلك 🎉" },
+      { emoji:"😢", label:"حزين",    color:"#4F9EFF", advice:"الحزن طبيعي. جرّب رسم لوحة أو التحدث مع أمك 🎨" },
+      { emoji:"😡", label:"غاضب",    color:"#FF4444", advice:"تنفس ببطء... جرّب تقنية المربع السحري 🟦" },
+      { emoji:"😰", label:"خائف",    color:"#C084FC", advice:"الخوف طبيعي. تحدث مع شخص تثق به 💜" },
+      { emoji:"😴", label:"متعب",    color:"#8899CC", advice:"جسمك يحتاج للراحة. نم مبكراً الليلة 🌙" },
+      { emoji:"🤩", label:"متحمس",   color:"#FF6B6B", advice:"رائع! وجّه حماسك نحو هدف إبداعي 🚀" },
+    ];
+
+    function EmotionRadar({ color, onComplete }) {
+      const [sel, setSel] = useState(null);
+      const [done, setDone] = useState(false);
+
+      const pick = e => {
+        setSel(e);
+        setTimeout(() => { setDone(true); setTimeout(() => onComplete(100), 1400); }, 350);
+      };
+
+      if (done && sel) return (
+        <div style={{ textAlign:"center", padding:"24px 0", animation:"bounceIn 0.5s ease" }}>
+          <div style={{ fontSize:72 }}>{sel.emoji}</div>
+          <div style={{ color:sel.color, fontWeight:900, fontSize:20, margin:"12px 0" }}>
+            أنت تشعر بـ: {sel.label}
+          </div>
+          <Card style={{ background:`${sel.color}12`, border:`1px solid ${sel.color}44`, textAlign:"right" }}>
+            <p style={{ color:"#e0eaff", fontSize:14, lineHeight:1.9 }}>{sel.advice}</p>
+          </Card>
+        </div>
+      );
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:18 }}>
+            المشاعر مثل الطقس — تتغير دائماً. كيف تشعر الآن؟ 🌤️
+          </p>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+            {EMOTIONS.map(e => (
+              <button key={e.label} onClick={() => pick(e)} style={{
+                background:`${e.color}12`, border:`2px solid ${e.color}44`,
+                borderRadius:16, padding:"16px 8px", cursor:"pointer",
+                display:"flex", flexDirection:"column", alignItems:"center", gap:8,
+                transition:"all 0.2s"
+              }}
+                onMouseEnter={el => { el.currentTarget.style.transform="scale(1.08)"; el.currentTarget.style.background=`${e.color}24`; }}
+                onMouseLeave={el => { el.currentTarget.style.transform="scale(1)"; el.currentTarget.style.background=`${e.color}12`; }}
+              >
+                <span style={{ fontSize:38 }}>{e.emoji}</span>
+                <span style={{ color:e.color, fontWeight:700, fontSize:13 }}>{e.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 6 — BREATHING SQUARE
+    ═══════════════════════════════════════════════════════════ */
+    const BREATH_PHASES = [
+      { label:"شهيق",    color:"#4F9EFF", inst:"تنفس للداخل... ⬆️",   dir:[0,-1] },
+      { label:"كتم",     color:"#C084FC", inst:"احبس نفسك... ⏸️",     dir:[1,0]  },
+      { label:"زفير",    color:"#44FF88", inst:"أخرج الهواء... ⬇️",   dir:[0,1]  },
+      { label:"راحة",   color:"#FFD700", inst:"استرح... ✨",          dir:[-1,0] },
+    ];
+
+    function BreathingGame({ color, onComplete }) {
+      const [running, setRunning] = useState(false);
+      const [phase, setPhase]     = useState(0);
+      const [prog, setProg]       = useState(0);
+      const [cycles, setCycles]   = useState(0);
+      const [done, setDone]       = useState(false);
+      const TOTAL = 3, DURATION = 4000;
+
+      useEffect(() => {
+        if (!running) return;
+        let p = 0, ph = phase;
+        const tick = setInterval(() => {
+          p += 100 / (DURATION / 100);
+          setProg(p);
+          if (p >= 100) {
+            p = 0;
+            ph = (ph + 1) % 4;
+            setPhase(ph);
+            if (ph === 0) {
+              setCycles(c => {
+                const next = c + 1;
+                if (next >= TOTAL) {
+                  clearInterval(tick); setDone(true); setRunning(false);
+                  setTimeout(() => onComplete(100), 1300);
+                }
+                return next;
+              });
+            }
+          }
+        }, 100);
+        return () => clearInterval(tick);
+      }, [running]);
+
+      const cur = BREATH_PHASES[phase];
+      const [dx, dy] = cur.dir;
+      const SIZE = 150;
+
+      if (done) return (
+        <div style={{ textAlign:"center", padding:"32px 0", animation:"bounceIn 0.5s ease" }}>
+          <div style={{ fontSize:72 }}>🧘</div>
+          <div style={{ color:"#44FF88", fontWeight:900, fontSize:22, marginTop:12 }}>أحسنت! أنت هادئ الآن!</div>
+        </div>
+      );
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease", textAlign:"center" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, marginBottom:20 }}>
+            عند الغضب، استخدم سلاح التنفس المربع — {TOTAL} دورات.
+          </p>
+
+          <div style={{ display:"flex", justifyContent:"center", marginBottom:24 }}>
+            <div style={{ position:"relative", width:SIZE, height:SIZE }}>
+              {/* Square lines */}
+              <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%" }}>
+                {BREATH_PHASES.map((bp, i) => {
+                  const coords = [
+                    [0,0, SIZE,0], [SIZE,0, SIZE,SIZE],
+                    [SIZE,SIZE, 0,SIZE], [0,SIZE, 0,0]
+                  ][i];
+                  return (
+                    <line key={i}
+                      x1={coords[0]} y1={coords[1]} x2={coords[2]} y2={coords[3]}
+                      stroke={running && i <= phase ? bp.color : "rgba(255,255,255,0.12)"}
+                      strokeWidth={3} strokeLinecap="round"
+                      strokeDasharray={running && i === phase ? "7 5" : "none"}
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Dot */}
+              <div style={{
+                position:"absolute",
+                left:`calc(50% + ${dx * (SIZE/2 - 14)}px)`,
+                top:`calc(50% + ${dy * (SIZE/2 - 14)}px)`,
+                transform:"translate(-50%,-50%)",
+                width:28, height:28, borderRadius:"50%",
+                background:`radial-gradient(circle, ${cur.color}, ${cur.color}99)`,
+                boxShadow:`0 0 16px ${cur.color}`,
+                transition:"all 0.12s linear",
+              }}/>
+
+              {/* Center */}
+              <div style={{
+                position:"absolute", inset:0,
+                display:"flex", flexDirection:"column",
+                alignItems:"center", justifyContent:"center"
+              }}>
+                {running
+                  ? <><div style={{ color:cur.color, fontWeight:900, fontSize:14 }}>{cur.label}</div>
+                       <div style={{ color:"#667", fontSize:11 }}>4 ث</div></>
+                  : <div style={{ color:"#556", fontSize:12 }}>جاهز؟</div>
+                }
+              </div>
+            </div>
+          </div>
+
+          {running && (
+            <div style={{ marginBottom:14 }}>
+              <p style={{ color:cur.color, fontWeight:700, fontSize:16, animation:"pulse 1s infinite" }}>
+                {cur.inst}
+              </p>
+              <div style={{ display:"flex", gap:8, justifyContent:"center", marginTop:10 }}>
+                {Array.from({ length:TOTAL }, (_, i) => (
+                  <div key={i} style={{
+                    width:36, height:8, borderRadius:4, transition:"all 0.4s",
+                    background: i < cycles ? "#44FF88" : i === cycles ? cur.color : "rgba(255,255,255,0.12)"
+                  }}/>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!running && (
+            <Btn onClick={() => { setRunning(true); setPhase(0); setProg(0); }} color="#C084FC">
+              ابدأ التنفس 🧘
+            </Btn>
+          )}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 7 — SUGAR SCALE
+    ═══════════════════════════════════════════════════════════ */
+    const DRINKS = [
+      { name:"صودا كولا",    emoji:"🥤", sugar:10, color:"#FF4444" },
+      { name:"عصير برتقال",  emoji:"🍊", sugar:6,  color:"#FF8800" },
+      { name:"ماء نقي",      emoji:"💧", sugar:0,  color:"#4F9EFF" },
+      { name:"شاي محلى",     emoji:"🍵", sugar:8,  color:"#996633" },
+      { name:"حليب",         emoji:"🥛", sugar:3,  color:"#CCDDee" },
+      { name:"عصير رمان",    emoji:"🧃", sugar:7,  color:"#CC2244" },
+    ];
+
+    function SugarGame({ color, onComplete }) {
+      const [sel, setSel]   = useState(null);
+      const [shown, setShown] = useState(false);
+      const [count, setCount] = useState(0);
+
+      const pick = d => { setSel(d); setTimeout(() => setShown(true), 300); };
+
+      const next = () => {
+        const n = count + 1;
+        setCount(n); setShown(false); setSel(null);
+        if (n >= 3) setTimeout(() => onComplete(100), 400);
+      };
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:14 }}>
+            اختر مشروباً لترى كم ملعقة سكر يحتوي عليها! 😱
+          </p>
+
+          <div style={{ display:"flex", gap:9, overflowX:"auto", paddingBottom:8, marginBottom:14 }}>
+            {DRINKS.map(d => (
+              <button key={d.name} onClick={() => pick(d)} style={{
+                flex:"0 0 auto",
+                background: sel?.name === d.name ? `${d.color}20` : "rgba(255,255,255,0.06)",
+                border:`2px solid ${sel?.name === d.name ? d.color : "rgba(255,255,255,0.11)"}`,
+                borderRadius:14, padding:"10px 14px", cursor:"pointer",
+                display:"flex", flexDirection:"column", alignItems:"center", gap:4,
+                transition:"all 0.2s"
+              }}>
+                <span style={{ fontSize:26 }}>{d.emoji}</span>
+                <span style={{ color:"#e0eaff", fontSize:11 }}>{d.name}</span>
+              </button>
+            ))}
+          </div>
+
+          {sel && (
+            <Card style={{ animation:"pop 0.3s ease" }}>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
+                <div style={{ textAlign:"center", padding:12, background:"rgba(255,255,255,0.05)", borderRadius:12 }}>
+                  <div style={{ fontSize:52, marginBottom:8 }}>{sel.emoji}</div>
+                  <div style={{ color:"#e0eaff", fontWeight:700 }}>{sel.name}</div>
+                  <div style={{ color:"#667", fontSize:11 }}>مشروب واحد</div>
+                </div>
+                <div style={{
+                  textAlign:"center", padding:12,
+                  background:"rgba(255,165,0,0.07)", borderRadius:12,
+                  border:"1px solid rgba(255,165,0,0.18)"
+                }}>
+                  {shown ? (
+                    <>
+                      <div style={{ display:"flex", flexWrap:"wrap", gap:4, justifyContent:"center", marginBottom:8 }}>
+                        {sel.sugar > 0
+                          ? Array.from({ length: sel.sugar }).map((_, i) => (
+                              <span key={i} style={{ fontSize:16, animation:`bounceIn 0.3s ${i*0.06}s ease both` }}>🥄</span>
+                            ))
+                          : <span style={{ fontSize:34 }}>✅</span>
+                        }
+                      </div>
+                      <div style={{
+                        fontWeight:900, fontSize:18,
+                        color: sel.sugar >= 8 ? "#FF4444" : sel.sugar >= 5 ? "#FFD700" : "#44FF88"
+                      }}>
+                        {sel.sugar > 0 ? `${sel.sugar} ملاعق سكر!` : "بدون سكر! 🎉"}
+                      </div>
+                      {sel.sugar >= 8 && <div style={{ color:"#FF7070", fontSize:11, marginTop:4 }}>هذا كثير جداً! 😱</div>}
+                    </>
+                  ) : <div style={{ color:"#556", fontSize:30, padding:16 }}>🤔</div>}
+                </div>
+              </div>
+              {shown && (
+                <div style={{ marginTop:14, textAlign:"center" }}>
+                  <div style={{ height:10, borderRadius:50, overflow:"hidden", background:"rgba(255,255,255,0.07)", marginBottom:12 }}>
+                    <div style={{
+                      height:"100%", borderRadius:50, transition:"width 0.8s ease",
+                      background:`linear-gradient(90deg,#44FF88,${sel.sugar>=8?"#FF4444":sel.sugar>=5?"#FFD700":"#44FF88"})`,
+                      width:`${Math.min((sel.sugar/10)*100,100)}%`
+                    }}/>
+                  </div>
+                  <Btn onClick={next} color="#FF6B6B" small>
+                    {count >= 2 ? "انتهى! 🎯" : "جرّب مشروباً آخر!"}
+                  </Btn>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME 8 — RAINBOW PLATE
+    ═══════════════════════════════════════════════════════════ */
+    const VEGGIES = [
+      { emoji:"🍅", name:"طماطم",  color:"red",    benefit:"القلب ❤️",   label:"أحمر"    },
+      { emoji:"🥕", name:"جزر",    color:"orange",  benefit:"العيون 👁️",  label:"برتقالي" },
+      { emoji:"🥦", name:"بروكلي", color:"green",   benefit:"العظام 🦴",  label:"أخضر"   },
+      { emoji:"🫐", name:"توت",    color:"purple",  benefit:"الدماغ 🧠",  label:"بنفسجي" },
+      { emoji:"🍋", name:"ليمون",  color:"yellow",  benefit:"المناعة 💪", label:"أصفر"   },
+    ];
+    const C = { red:"#FF4444", orange:"#FF8800", green:"#44CC44", purple:"#9B44FF", yellow:"#FFD700", blue:"#4488FF" };
+
+    function RainbowGame({ color, onComplete }) {
+      const [ans, setAns]     = useState({});
+      const [checked, setChk] = useState(false);
+      const [score, setScore] = useState(0);
+
+      const check = () => {
+        let s = 0;
+        VEGGIES.forEach(v => { if (ans[v.emoji] === v.color) s++; });
+        setScore(s); setChk(true);
+        if (s >= 3) setTimeout(() => onComplete(s * 20), 1500);
+      };
+
+      return (
+        <div style={{ animation:"fadeUp 0.4s ease" }}>
+          <p style={{ color:"#aac4f0", fontSize:13, textAlign:"center", marginBottom:14 }}>
+            اختر اللون الصحيح لكل خضروات واكتشف فائدتها! 🌈
+          </p>
+          <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:14 }}>
+            {VEGGIES.map(v => {
+              const ok = checked && ans[v.emoji] === v.color;
+              const wrong = checked && ans[v.emoji] && ans[v.emoji] !== v.color;
+              return (
+                <Card key={v.emoji} style={{
+                  border:`2px solid ${ok?"#44FF88":wrong?"#FF4444":"rgba(255,255,255,0.1)"}`,
+                  transition:"all 0.3s"
+                }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                    <span style={{ fontSize:30 }}>{v.emoji}</span>
+                    <div style={{ flex:1 }}>
+                      <div style={{ color:"#e0eaff", fontWeight:700, fontSize:14 }}>{v.name}</div>
+                      {checked && (
+                        <div style={{ color:ok?"#44FF88":"#FF7070", fontSize:11, marginTop:2 }}>
+                          {ok ? `✅ يحمي ${v.benefit}` : `❌ اللون ${v.label} يحمي ${v.benefit}`}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display:"flex", gap:5, flexWrap:"wrap", maxWidth:110, justifyContent:"flex-end" }}>
+                      {Object.entries(C).map(([cname, hex]) => (
+                        <button key={cname} onClick={() => !checked && setAns(a => ({...a,[v.emoji]:cname}))}
+                          className="color-dot"
+                          style={{
+                            width:22, height:22, borderRadius:"50%", background:hex,
+                            border:`2px solid ${ans[v.emoji]===cname?"#fff":"transparent"}`,
+                            cursor: checked ? "default" : "pointer", transition:"all 0.2s",
+                            transform: ans[v.emoji]===cname ? "scale(1.2)" : "scale(1)",
+                          }}/>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {!checked ? (
+            <div style={{ textAlign:"center" }}>
+              <Btn
+                onClick={check}
+                disabled={Object.keys(ans).length < VEGGIES.length}
+                color="#5BC84A"
+              >تحقق من إجاباتي! 🌈</Btn>
+              {Object.keys(ans).length < VEGGIES.length &&
+                <p style={{ color:"#667", fontSize:12, marginTop:7 }}>اختر لوناً لكل خضروات أولاً</p>}
+            </div>
+          ) : (
+            <Card style={{ textAlign:"center", background:"rgba(68,255,136,0.07)", border:"1px solid rgba(68,255,136,0.28)" }}>
+              <div style={{ fontSize:48 }}>{score >= 4 ? "🌈" : "🥗"}</div>
+              <div style={{ color:"#44FF88", fontWeight:900, fontSize:20, marginTop:8 }}>{score} / {VEGGIES.length} صحيحة!</div>
+              {score >= 3 && <div style={{ color:"#5BC84A", fontSize:13, marginTop:4 }}>طبقك ملون وصحي! 🎉</div>}
+            </Card>
+          )}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME ROUTER
+    ═══════════════════════════════════════════════════════════ */
+    function Game({ mod, level, onComplete }) {
+      const props = { color: mod.color, onComplete };
+      if (mod.id==="digital"     && level.id==="password")  return <PasswordGame  {...props}/>;
+      if (mod.id==="digital"     && level.id==="phishing")  return <PhishingGame  {...props}/>;
+      if (mod.id==="environment" && level.id==="recycling") return <RecyclingGame {...props}/>;
+      if (mod.id==="environment" && level.id==="water")     return <WaterGame     {...props}/>;
+      if (mod.id==="emotions"    && level.id==="radar")     return <EmotionRadar  {...props}/>;
+      if (mod.id==="emotions"    && level.id==="breathing") return <BreathingGame {...props}/>;
+      if (mod.id==="food"        && level.id==="sugar")     return <SugarGame     {...props}/>;
+      if (mod.id==="food"        && level.id==="rainbow")   return <RainbowGame   {...props}/>;
+      return <div style={{color:"#667",textAlign:"center",padding:40}}>قريباً! 🚧</div>;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       MAP SCREEN (HOME)
+    ═══════════════════════════════════════════════════════════ */
+    const MAP_POS = [
+      { x:14, y:25, size:130 },
+      { x:56, y:15, size:150 },
+      { x:36, y:58, size:140 },
+      { x:60, y:60, size:125 },
+    ];
+
+    function MapScreen({ progress, totalStars, onOpen }) {
+      const [hov, setHov] = useState(null);
+      const [greeting, setGreeting] = useState(true);
+
+      const modProgress = m => {
+        const done = m.levels.filter(l => (progress[`${m.id}_${l.id}`] || 0) > 0).length;
+        return Math.round((done / m.levels.length) * 100);
+      };
+
+      return (
+        <div style={{ padding:"0 0 16px", position:"relative", zIndex:5 }}>
+          {/* Greeting */}
+          {greeting && (
+            <div style={{
+              margin:"12px 16px", padding:"14px 18px",
+              background:"linear-gradient(135deg,rgba(79,158,255,0.13),rgba(91,200,74,0.1))",
+              border:"1px solid rgba(255,255,255,0.1)", borderRadius:20,
+              display:"flex", alignItems:"center", gap:14,
+              animation:"slideDown 0.5s ease"
+            }}>
+              <div style={{ fontSize:52, animation:"float 3s ease infinite", flexShrink:0 }}>🧑‍🚀</div>
+              <div style={{ flex:1 }}>
+                <div style={{ color:"#FFD166", fontWeight:900, fontSize:17 }}>مرحباً يا بطلنا! 👋</div>
+                <p style={{ color:"#aac4f0", fontSize:12, lineHeight:1.8, marginTop:4 }}>
+                  اختر جزيرتك وابدأ مغامرة التعلم! كل جزيرة تنتظرك بتحديات ممتعة.
+                </p>
+              </div>
+              <button onClick={() => setGreeting(false)} style={{
+                background:"none", border:"none", color:"#445",
+                fontSize:20, cursor:"pointer", alignSelf:"flex-start", padding:4
+              }}>×</button>
+            </div>
+          )}
+
+          {/* MAP */}
+          <div style={{
+            position:"relative", margin:"10px 16px",
+            borderRadius:24, overflow:"hidden",
+            background:"linear-gradient(160deg,#0a2060,#1040a0,#0a3080)",
+            border:"2px solid rgba(255,255,255,0.09)",
+            boxShadow:"0 8px 50px rgba(0,0,60,0.7)",
+            height: "min(420px, 55vw)", minHeight:280,
+          }}>
+            {/* Grid texture */}
+            <div style={{
+              position:"absolute", inset:0,
+              backgroundImage:`repeating-linear-gradient(90deg,transparent,transparent 50px,rgba(255,255,255,0.015) 50px,rgba(255,255,255,0.015) 51px),repeating-linear-gradient(0deg,transparent,transparent 50px,rgba(255,255,255,0.015) 50px,rgba(255,255,255,0.015) 51px)`
+            }}/>
+            {/* Clouds */}
+            {[[8,8,1.1,0],[68,6,0.8,1.4],[84,22,1.0,0.7]].map(([x,y,sc,dl],i)=>(
+              <div key={i} style={{
+                position:"absolute", left:`${x}%`, top:`${y}%`,
+                fontSize:24*sc, opacity:0.45,
+                animation:`floatSlow ${4+dl}s ease-in-out infinite alternate`,
+                animationDelay:`${dl}s`, pointerEvents:"none"
+              }}>☁️</div>
+            ))}
+
+            {/* SVG Paths */}
+            <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }}>
+              {[[0,1],[0,2],[1,3],[2,3]].map(([a,b],i)=>{
+                const pa=MAP_POS[a], pb=MAP_POS[b];
+                const mx=(pa.x+pb.x)/2, my=(pa.y+pb.y)/2;
+                return (
+                  <path key={i}
+                    d={`M ${pa.x}% ${pa.y}% Q ${mx+8}% ${my-10}% ${pb.x}% ${pb.y}%`}
+                    fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth={2}
+                    strokeDasharray="7 5"
+                    style={{ animation:`shimmer ${3+i*0.7}s ease infinite`, animationDelay:`${i*0.4}s` }}
+                  />
+                );
+              })}
+            </svg>
+
+            {/* Islands */}
+            {MODULES.map((m, i) => {
+              const pos = MAP_POS[i];
+              const isH = hov === m.id;
+              const pct = modProgress(m);
+              return (
+                <div
+                  key={m.id}
+                  className="island-card"
+                  onClick={() => onOpen(m)}
+                  onMouseEnter={() => setHov(m.id)}
+                  onMouseLeave={() => setHov(null)}
+                  style={{
+                    position:"absolute",
+                    left:`${pos.x}%`, top:`${pos.y}%`,
+                    width:pos.size,
+                    cursor:"pointer",
+                    transform:`scale(${isH?1.08:1}) translateY(${isH?-7:0}px)`,
+                    transition:"all 0.28s cubic-bezier(.34,1.56,.64,1)",
+                    filter: isH ? `drop-shadow(0 0 18px ${m.color})` : "none",
+                    zIndex: isH ? 10 : 5,
+                  }}
+                >
+                  <div style={{
+                    width:"100%", aspectRatio:"1.25",
+                    borderRadius:"50% 50% 46% 46%",
+                    background:`linear-gradient(160deg,${m.color}cc,${m.color})`,
+                    boxShadow:`0 8px 28px ${m.color}44,inset 0 -5px 14px rgba(0,0,0,0.25)`,
+                    display:"flex", flexDirection:"column",
+                    alignItems:"center", justifyContent:"center", gap:4,
+                    border:`2.5px solid ${m.color}88`, position:"relative", overflow:"hidden"
+                  }}>
+                    <div style={{ position:"absolute",top:7,left:14,width:"38%",height:"28%",
+                      borderRadius:"50%",background:"rgba(255,255,255,0.22)",transform:"rotate(-20deg)" }}/>
+                    <div style={{ fontSize:pos.size*0.27 }}>{m.emoji}</div>
+                    <div style={{ color:"#fff", fontWeight:800, fontSize:pos.size*0.11,
+                      textShadow:"0 2px 6px rgba(0,0,0,0.5)", textAlign:"center", padding:"0 6px", lineHeight:1.2 }}>
+                      {m.title}
+                    </div>
+                    {pct > 0 && (
+                      <div style={{ width:"65%", height:5, borderRadius:50,
+                        background:"rgba(0,0,0,0.35)", overflow:"hidden", marginTop:2 }}>
+                        <div style={{ height:"100%", borderRadius:50, background:"rgba(255,255,255,0.8)", width:`${pct}%` }}/>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ width:"75%", height:10, borderRadius:"50%",
+                    margin:"-3px auto 0", background:`${m.color}28`, filter:"blur(3px)" }}/>
+
+                  {isH && (
+                    <div style={{
+                      position:"absolute", bottom:"108%", left:"50%",
+                      transform:"translateX(-50%)",
+                      background:"rgba(8,10,35,0.96)", borderRadius:14, padding:"8px 14px",
+                      color:"#fff", fontSize:12, fontWeight:600,
+                      width:160, textAlign:"center",
+                      boxShadow:`0 6px 24px rgba(0,0,0,0.6)`,
+                      border:`1px solid ${m.color}44`,
+                      animation:"pop 0.2s ease", pointerEvents:"none", zIndex:20
+                    }}>
+                      {m.desc}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Compass */}
+            <div style={{
+              position:"absolute", bottom:14, left:14,
+              width:44, height:44, borderRadius:"50%",
+              background:"rgba(255,255,255,0.07)", border:"2px solid rgba(255,255,255,0.14)",
+              display:"flex", alignItems:"center", justifyContent:"center", fontSize:22,
+              backdropFilter:"blur(6px)"
+            }}>🧭</div>
+          </div>
+
+          {/* Module Cards Row */}
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, padding:"10px 16px 0" }}
+            className="grid-2">
+            {MODULES.map((m,i) => {
+              const pct = modProgress(m);
+              return (
+                <button key={m.id} className="module-btn" onClick={() => onOpen(m)} style={{
+                  background:m.bg, borderRadius:18, padding:"14px 16px",
+                  border:`2px solid ${m.color}44`, cursor:"pointer", textAlign:"right",
+                  boxShadow:`0 6px 24px ${m.color}18`,
+                  transition:"all 0.22s cubic-bezier(.34,1.56,.64,1)",
+                  animation:`bounceIn 0.5s ${i*0.08}s ease both`
+                }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
+                    <span style={{ fontSize:26 }}>{m.emoji}</span>
+                    <span style={{ color:"#fff", fontWeight:800, fontSize:13 }}>{m.title}</span>
+                  </div>
+                  <div style={{ height:6, borderRadius:50, background:"rgba(0,0,0,0.3)", overflow:"hidden" }}>
+                    <div style={{ height:"100%", borderRadius:50, background:m.color, width:`${pct}%`, transition:"width 0.6s" }}/>
+                  </div>
+                  <div style={{ color:`${m.color}cc`, fontSize:11, marginTop:4 }}>{pct}% مكتمل</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       MODULE SCREEN
+    ═══════════════════════════════════════════════════════════ */
+    function ModuleScreen({ mod, progress, onLevel }) {
+      const getS = lid => progress[`${mod.id}_${lid}`] || 0;
+      return (
+        <div style={{ padding:"16px 16px 32px", animation:"slideRight 0.3s ease" }}>
+          <div style={{
+            borderRadius:20, padding:20, marginBottom:20,
+            background:mod.bg, border:`1px solid ${mod.color}33`, textAlign:"center"
+          }}>
+            <div style={{ fontSize:56, animation:"float 3s ease infinite" }}>{mod.emoji}</div>
+            <h2 style={{ color:"#fff", fontWeight:900, fontSize:20, margin:"8px 0 6px" }}>{mod.title}</h2>
+            <p style={{ color:"#aac4f0bb", fontSize:13 }}>{mod.desc}</p>
+            <div style={{
+              display:"inline-block", marginTop:10,
+              background:`${mod.color}22`, borderRadius:50, padding:"4px 14px",
+              color:mod.color, fontSize:13, fontWeight:700
+            }}>
+              {mod.levels.filter(l=>getS(l.id)>0).length} / {mod.levels.length} مستويات مكتملة
+            </div>
+          </div>
+
+          <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+            {mod.levels.map((level, i) => {
+              const stars = getS(level.id);
+              const locked = i > 0 && getS(mod.levels[i-1].id) === 0;
+              return (
+                <button key={level.id}
+                  className={locked ? "" : "level-btn"}
+                  onClick={() => !locked && onLevel(level)}
+                  style={{
+                    background: locked ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.07)",
+                    border:`2px solid ${stars>0?mod.color:locked?"rgba(255,255,255,0.05)":"rgba(255,255,255,0.14)"}`,
+                    borderRadius:18, padding:"15px 18px", cursor:locked?"not-allowed":"pointer",
+                    display:"flex", alignItems:"center", gap:14,
+                    textAlign:"right", opacity:locked?0.5:1,
+                    transition:"all 0.2s"
+                  }}
+                >
+                  <div style={{
+                    width:50, height:50, borderRadius:"50%", flexShrink:0,
+                    background:locked?"rgba(255,255,255,0.05)":`${mod.color}1a`,
+                    border:`2px solid ${locked?"rgba(255,255,255,0.07)":mod.color+"44"}`,
+                    display:"flex", alignItems:"center", justifyContent:"center", fontSize:24
+                  }}>
+                    {locked ? "🔒" : stars > 0 ? "✅" : level.emoji}
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ color:locked?"#445":"#e0eaff", fontWeight:800, fontSize:15, marginBottom:5 }}>
+                      المستوى {i+1}: {level.task}
+                    </div>
+                    <Stars n={stars}/>
+                  </div>
+                  {!locked && <span style={{ color:mod.color, fontSize:22 }}>▶</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       GAME SCREEN WRAPPER
+    ═══════════════════════════════════════════════════════════ */
+    function GameScreen({ mod, level, onComplete }) {
+      return (
+        <div style={{ padding:"12px 16px 40px", animation:"slideRight 0.3s ease" }} className="game-area">
+          <div style={{
+            borderRadius:18, padding:"13px 18px", marginBottom:16,
+            background:mod.bg, border:`1px solid ${mod.color}33`,
+            display:"flex", alignItems:"center", gap:12
+          }}>
+            <span style={{ fontSize:30 }}>{level.emoji}</span>
+            <div>
+              <div style={{ color:"#aac4f0", fontSize:11 }}>{mod.title}</div>
+              <div style={{ color:"#fff", fontWeight:800, fontSize:15 }}>{level.task}</div>
+            </div>
+          </div>
+          <Game mod={mod} level={level} onComplete={onComplete}/>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       SUCCESS OVERLAY
+    ═══════════════════════════════════════════════════════════ */
+    function SuccessOverlay({ data }) {
+      if (!data) return null;
+      return (
+        <div style={{
+          position:"fixed", inset:0, background:"rgba(0,0,20,0.82)",
+          display:"flex", alignItems:"center", justifyContent:"center",
+          zIndex:200, backdropFilter:"blur(12px)", animation:"fadeUp 0.2s ease"
+        }}>
+          <div style={{
+            background:"linear-gradient(160deg,#0f1235,#1a3a6e)",
+            borderRadius:28, padding:"40px 32px", textAlign:"center",
+            width:"84%", maxWidth:320,
+            border:"2px solid rgba(255,215,0,0.4)",
+            boxShadow:"0 0 60px rgba(255,215,0,0.18)",
+            animation:"bounceIn 0.4s cubic-bezier(.34,1.56,.64,1)"
+          }}>
+            <div style={{ fontSize:80, animation:"float 1.5s ease infinite" }}>🏆</div>
+            <h2 style={{ color:"#FFD166", fontSize:24, fontWeight:900, margin:"12px 0 8px" }}>
+              أحسنت البطل!
+            </h2>
+            <div style={{ display:"flex", justifyContent:"center", gap:6, fontSize:28, margin:"8px 0 16px" }}>
+              {Array.from({ length:data.stars }).map((_,i)=>(
+                <span key={i} style={{ animation:`bounceIn 0.3s ${i*0.15}s ease both` }}>⭐</span>
+              ))}
+            </div>
+            <div style={{ color:"#7890cc", fontSize:13 }}>نقاط: {data.score}</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       LEADERBOARD
+    ═══════════════════════════════════════════════════════════ */
+    const BOARD = [
+      { name:"البطل⚡", stars:47, badge:"🛡️" },
+      { name:"نجمة🌟",  stars:39, badge:"🌿" },
+      { name:"رائد🚀",  stars:35, badge:"🧘" },
+      { name:"لينا🦋",  stars:28, badge:"🍎" },
+      { name:"سامي🎯",  stars:22, badge:"🛡️" },
+    ];
+
+    function LeaderboardScreen({ totalStars }) {
+      const myRank = BOARD.filter(p=>p.stars>totalStars).length + 1;
+      return (
+        <div style={{ padding:"16px 16px 40px", animation:"fadeUp 0.4s ease" }}>
+          <div style={{
+            textAlign:"center", padding:"20px 16px 16px",
+            background:"linear-gradient(160deg,#1a1040,#2a1a60)", borderRadius:20,
+            border:"1px solid rgba(255,215,0,0.2)", marginBottom:20
+          }}>
+            <div style={{ fontSize:48 }}>🏆</div>
+            <h2 style={{ color:"#FFD166", fontSize:20, fontWeight:900, margin:"8px 0 4px" }}>لوحة الشرف</h2>
+            <p style={{ color:"#7890cc", fontSize:13 }}>أبطال مستكشف المستقبل</p>
+          </div>
+
+          <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:16 }}>
+            {BOARD.map((p,i)=>(
+              <Card key={i} style={{
+                display:"flex", alignItems:"center", gap:12,
+                background: i===0?"rgba(255,215,0,0.1)":i===1?"rgba(192,192,192,0.08)":i===2?"rgba(180,100,0,0.08)":"rgba(255,255,255,0.05)",
+                border:`1px solid ${i===0?"rgba(255,215,0,0.3)":"rgba(255,255,255,0.1)"}`,
+                padding:"13px 18px"
+              }}>
+                <div style={{ fontSize:22, width:32, textAlign:"center" }}>
+                  {["🥇","🥈","🥉","4️⃣","5️⃣"][i]}
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ color:"#e0eaff", fontWeight:800, fontSize:15 }}>{p.name}</div>
+                  <div style={{ display:"flex", gap:3, marginTop:3 }}>
+                    {Array.from({length:Math.min(5,Math.floor(p.stars/10))}).map((_,j)=>(
+                      <span key={j} style={{fontSize:11}}>⭐</span>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ textAlign:"left" }}>
+                  <div style={{ fontSize:20 }}>{p.badge}</div>
+                  <div style={{ color:"#FFD166", fontWeight:800, fontSize:14 }}>{p.stars} ⭐</div>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* My position */}
+          <Card style={{
+            background:"rgba(79,158,255,0.1)", border:"2px solid rgba(79,158,255,0.3)",
+            textAlign:"center"
+          }}>
+            <div style={{ color:"#4F9EFF", fontWeight:900, fontSize:16, marginBottom:4 }}>مركزك</div>
+            <div style={{ fontSize:32, fontWeight:900, color:"#FFD166" }}>#{myRank}</div>
+            <div style={{ color:"#aac4f0", fontSize:13, marginTop:4 }}>{totalStars} ⭐ نجوم مجموعة</div>
+          </Card>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       PARENT DASHBOARD
+    ═══════════════════════════════════════════════════════════ */
+    function ParentScreen({ progress, totalStars }) {
+      const activities = [
+        "اطلب منه شرح كيفية صنع كلمة مرور قوية 🔑",
+        "تحدثا معاً عن كيفية التعرف على الروابط الضارة 🎣",
+        "قوما بفرز القمامة في المنزل معاً ♻️",
+        "احكِ له قصة عن أهمية توفير الماء 💧",
+        "اسأله عن مشاعره اليوم واستمع إليه 💛",
+      ];
+
+      return (
+        <div style={{ padding:"16px 16px 40px", animation:"fadeUp 0.4s ease" }}>
+          <div style={{
+            background:"linear-gradient(135deg,rgba(79,158,255,0.12),rgba(196,132,252,0.1))",
+            borderRadius:20, padding:20, marginBottom:20,
+            border:"1px solid rgba(255,255,255,0.1)", textAlign:"center"
+          }}>
+            <div style={{ fontSize:48 }}>👨‍👩‍👧</div>
+            <h2 style={{ color:"#fff", fontWeight:900, fontSize:20, margin:"8px 0 4px" }}>لوحة تحكم الأهل</h2>
+            <p style={{ color:"#aac4f0", fontSize:13 }}>تابع تقدم طفلك ودعّم تعلمه</p>
+          </div>
+
+          {/* Stats */}
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:16 }} className="grid-2">
+            {[
+              { label:"النجوم المجموعة", value:`${totalStars} ⭐`, color:"#FFD166" },
+              { label:"المستويات المكتملة", value:`${Object.values(progress).filter(v=>v>0).length}`, color:"#44FF88" },
+              { label:"أعلى نشاط", value:"الأمان الرقمي 🛡️", color:"#4F9EFF" },
+              { label:"آخر جلسة", value:"اليوم 📅", color:"#C084FC" },
+            ].map((s,i)=>(
+              <Card key={i} style={{ textAlign:"center" }}>
+                <div style={{ color:"#667", fontSize:11, marginBottom:4 }}>{s.label}</div>
+                <div style={{ color:s.color, fontWeight:900, fontSize:16 }}>{s.value}</div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Module progress */}
+          <Card style={{ marginBottom:14 }}>
+            <h3 style={{ color:"#e0eaff", fontWeight:800, fontSize:15, marginBottom:14 }}>تقدم الأقسام</h3>
+            {MODULES.map(m => {
+              const done = m.levels.filter(l=>(progress[`${m.id}_${l.id}`]||0)>0).length;
+              const pct = Math.round((done/m.levels.length)*100);
+              return (
+                <div key={m.id} style={{ marginBottom:12 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
+                    <span style={{ color:"#aac4f0", fontSize:13 }}>{m.emoji} {m.title}</span>
+                    <span style={{ color:m.color, fontWeight:700, fontSize:13 }}>{pct}%</span>
+                  </div>
+                  <div style={{ height:8, borderRadius:50, background:"rgba(255,255,255,0.07)", overflow:"hidden" }}>
+                    <div style={{ height:"100%", borderRadius:50, background:m.color, width:`${pct}%`, transition:"width 0.8s" }}/>
+                  </div>
+                </div>
+              );
+            })}
+          </Card>
+
+          {/* Suggestions */}
+          <Card>
+            <h3 style={{ color:"#e0eaff", fontWeight:800, fontSize:15, marginBottom:12 }}>
+              💡 أنشطة منزلية مقترحة
+            </h3>
+            {activities.map((a,i)=>(
+              <div key={i} style={{
+                padding:"9px 12px", borderRadius:10, marginBottom:8,
+                background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.07)",
+                color:"#aac4f0", fontSize:13, lineHeight:1.7
+              }}>{a}</div>
+            ))}
+          </Card>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ROOT APP
+    ═══════════════════════════════════════════════════════════ */
+    function App() {
+      const [tab, setTab]         = useState("map");  // map | module | game | leaderboard | parent
+      const [activeMod, setMod]   = useState(null);
+      const [activeLevel, setLvl] = useState(null);
+      const [progress, setProg]   = useState({});
+      const [totalStars, setStars]= useState(0);
+      const [success, setSuccess] = useState(null);
+
+      const back = () => {
+        if (tab === "game") setTab("module");
+        else { setTab("map"); setMod(null); }
+      };
+
+      const openModule = m => { setMod(m); setTab("module"); };
+      const openLevel  = l => { setLvl(l); setTab("game"); };
+
+      const handleComplete = score => {
+        const key = `${activeMod.id}_${activeLevel.id}`;
+        const stars = score >= 80 ? 3 : score >= 50 ? 2 : 1;
+        setProg(p => ({ ...p, [key]: Math.max(p[key]||0, stars) }));
+        setStars(s => s + stars);
+        setSuccess({ stars, score });
+        setTimeout(() => { setSuccess(null); setTab("module"); }, 2500);
+      };
+
+      const title = {
+        map: "مستكشف المستقبل",
+        module: activeMod?.title || "",
+        game: activeLevel?.task || "",
+        leaderboard: "لوحة الشرف",
+        parent: "لوحة الأهل"
+      }[tab];
+
+      const showBack = tab !== "map" && tab !== "leaderboard" && tab !== "parent";
+
+      return (
+        <div style={{
+          minHeight:"100vh", maxWidth:500, margin:"0 auto",
+          background:"linear-gradient(180deg,#060a2e 0%,#0c1660 100%)",
+          fontFamily:"'Cairo',sans-serif", direction:"rtl",
+          position:"relative", overflow:"hidden", paddingBottom:72
+        }}>
+          {/* BG Stars */}
+          {BG_STARS.map((s,i) => (
+            <div key={i} style={{
+              position:"fixed", left:`${s.x}%`, top:`${s.y}%`,
+              width:s.size, height:s.size, borderRadius:"50%",
+              background:"#fff", opacity:0.25,
+              animation:`twinkle ${s.dur}s ease-in-out infinite`,
+              animationDelay:`${s.delay}s`, pointerEvents:"none", zIndex:0
+            }}/>
+          ))}
+
+          {/* HEADER */}
+          <header style={{
+            display:"flex", alignItems:"center", justifyContent:"space-between",
+            padding:"13px 18px",
+            background:"rgba(6,10,46,0.85)", backdropFilter:"blur(14px)",
+            borderBottom:"1px solid rgba(255,255,255,0.07)",
+            position:"sticky", top:0, zIndex:50
+          }}>
+            <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+              {showBack && (
+                <button onClick={back} style={{
+                  background:"rgba(255,255,255,0.08)", border:"none", borderRadius:10,
+                  width:36, height:36, cursor:"pointer", color:"#fff", fontSize:18,
+                  display:"flex", alignItems:"center", justifyContent:"center"
+                }}>←</button>
+              )}
+              <div>
+                <div style={{ color:"#fff", fontWeight:900, fontSize:17, lineHeight:1 }}>{title}</div>
+                {tab==="map" && <div style={{ color:"#4F9EFF", fontSize:10 }}>Future Explorer</div>}
+              </div>
+            </div>
+            <div style={{
+              display:"flex", alignItems:"center", gap:7,
+              background:"rgba(255,180,0,0.12)", borderRadius:50,
+              padding:"5px 14px", border:"1px solid rgba(255,180,0,0.28)"
+            }}>
+              <span style={{ color:"#FFD166", fontSize:15 }}>⭐</span>
+              <span style={{ color:"#FFD166", fontWeight:800, fontSize:14 }}>{totalStars}</span>
+            </div>
+          </header>
+
+          {/* SCREENS */}
+          <div style={{ position:"relative", zIndex:5 }}>
+            {tab==="map"         && <MapScreen        progress={progress} totalStars={totalStars} onOpen={openModule}/>}
+            {tab==="module"      && activeMod && <ModuleScreen mod={activeMod} progress={progress} onLevel={openLevel}/>}
+            {tab==="game"        && activeMod && activeLevel && <GameScreen mod={activeMod} level={activeLevel} onComplete={handleComplete}/>}
+            {tab==="leaderboard" && <LeaderboardScreen totalStars={totalStars}/>}
+            {tab==="parent"      && <ParentScreen progress={progress} totalStars={totalStars}/>}
+          </div>
+
+          {/* BOTTOM NAV */}
+          <nav style={{
+            position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)",
+            width:"100%", maxWidth:500,
+            display:"flex", justifyContent:"space-around",
+            padding:"10px 8px 14px",
+            background:"rgba(5,8,40,0.95)", backdropFilter:"blur(20px)",
+            borderTop:"1px solid rgba(255,255,255,0.07)", zIndex:60
+          }}>
+            {[
+              { id:"map",         icon:"🗺️",  label:"الخريطة" },
+              { id:"leaderboard", icon:"🏆",  label:"الإنجازات" },
+              { id:"parent",      icon:"👨‍👩‍👧", label:"للأهل" },
+            ].map(n => {
+              const active = tab===n.id || (tab==="module"&&n.id==="map") || (tab==="game"&&n.id==="map");
+              return (
+                <button key={n.id} onClick={()=>setTab(n.id)} className="nav-btn" style={{
+                  background: active?"rgba(79,158,255,0.15)":"transparent",
+                  border: active?"1px solid rgba(79,158,255,0.35)":"1px solid transparent",
+                  borderRadius:14, padding:"8px 20px",
+                  display:"flex", flexDirection:"column", alignItems:"center", gap:3,
+                  cursor:"pointer", transition:"all 0.2s"
+                }}>
+                  <span style={{ fontSize:22 }}>{n.icon}</span>
+                  <span style={{
+                    color: active?"#4F9EFF":"rgba(255,255,255,0.38)",
+                    fontSize:11, fontFamily:"'Cairo',sans-serif", fontWeight:700
+                  }}>{n.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* SUCCESS */}
+          <SuccessOverlay data={success}/>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>
